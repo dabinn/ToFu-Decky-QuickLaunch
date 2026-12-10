@@ -10,7 +10,8 @@ export async function launchApp(sAPI: ServerAPI, app: App) {
   SteamClient.Apps.SetShortcutName(id, `[QL] ${app.name}`)
   SteamClient.Apps.SetShortcutLaunchOptions(id, getLaunchOptions(app))
   SteamClient.Apps.SetShortcutExe(id, `"${getTarget(app)}"`)
-  SteamClient.Apps.SpecifyCompatTool(id, app.compatTool === undefined ? "" : app.compatTool)
+  // Passing "" makes Steam apply the default Proton tool, which breaks native Linux apps
+  if (app.compatTool) SteamClient.Apps.SpecifyCompatTool(id, app.compatTool)
 
   setTimeout(() => {
       let gid = gameIDFromAppID(id);
@@ -39,7 +40,8 @@ export function createAppShortcut(sAPI: ServerAPI, app: App, settings: Settings,
       SteamClient.Apps.SetShortcutName(id, app.name);
       SteamClient.Apps.SetShortcutLaunchOptions(id, shortcutLaunchOptions);
       SteamClient.Apps.SetShortcutExe(id, `"${shortcutTarget}"`);
-      SteamClient.Apps.SpecifyCompatTool(id, app.compatTool === undefined ? "" : app.compatTool);
+      // Passing "" makes Steam apply the default Proton tool, which breaks native Linux apps
+      if (app.compatTool) SteamClient.Apps.SpecifyCompatTool(id, app.compatTool);
     }, 500)
   })
 }
