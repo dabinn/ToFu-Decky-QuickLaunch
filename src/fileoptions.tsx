@@ -12,7 +12,10 @@ import { App } from "./apptypes"
 import { createAppShortcut, launchApp } from "./appoperations"
 import { Settings } from "./settings"
 
-export const FileOptionsModal = (props: {closeModal?: CallableFunction, settings: Settings, starApp: CallableFunction, filepath: FilePickerRes, serverAPI: ServerAPI}) => {
+const PROTON_TOOL = 'proton-experimental'
+const WINDOWS_EXTENSIONS = ['exe', 'bat', 'cmd', 'com', 'msi']
+
+export const FileOptionsModal =(props: {closeModal?: CallableFunction, settings: Settings, starApp: CallableFunction, filepath: FilePickerRes, serverAPI: ServerAPI}) => {
   const closeModal = () => { if (props.closeModal) {props.closeModal()} }
   const {settings, starApp, filepath, serverAPI} = props
   const [appName, setAppName] = useState<string>(filepath.path)
@@ -24,7 +27,7 @@ export const FileOptionsModal = (props: {closeModal?: CallableFunction, settings
     let filenameWithExtension = filepath.realpath.split(/[\\\/]/).pop() // potentially has an extension
     let filename = filenameWithExtension
     let fileext = ''
-    if (filenameWithExtension) {
+    if (filenameWithExtension && filenameWithExtension.lastIndexOf('.') > 0) {
       filename = filenameWithExtension.slice(0, filenameWithExtension.lastIndexOf('.'))
       fileext = filenameWithExtension.slice(filenameWithExtension.lastIndexOf('.')+1, filenameWithExtension.length).toLowerCase()
     }
@@ -32,7 +35,8 @@ export const FileOptionsModal = (props: {closeModal?: CallableFunction, settings
     localStorage.setItem('decky-addtosteam', path)
     let appName = filename || filenameWithExtension || 'MissingAppName'
     setAppName(appName)
-    if (['exe', 'bat'].includes(fileext)) setCompatTool('proton-experimental')
+    // Pre-select Proton for common Windows file types; the user can change it with the toggle
+    if (WINDOWS_EXTENSIONS.includes(fileext)) setCompatTool(PROTON_TOOL)
   },[])
 
   const onOK = () => {
@@ -92,6 +96,12 @@ export const FileOptionsModal = (props: {closeModal?: CallableFunction, settings
           setAddAsShortcut(addAsShortcut);
           if(addAsShortcut) setAddToFavorites(false);
         }} 
+      />
+
+      <ToggleField
+        label='Run with Proton (Windows program)'
+        checked={compatTool !== undefined}
+        onChange={useProton => setCompatTool(useProton ? PROTON_TOOL : undefined)}
       />
 
       { (addToFavorites || addAsShortcut) && nameField }
