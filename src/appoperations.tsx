@@ -4,12 +4,18 @@ import { getImagesForGame } from "./steamgriddb";
 import { gameIDFromAppID, getShortcutID, createShortcut } from "./utils";
 import { Settings } from "./settings";
 
+// Steam's own "Add a Non-Steam Game" uses the target's folder as the start dir
+function getStartDir(target: string) {
+  return target.substring(0, target.lastIndexOf("/") + 1)
+}
+
 export async function launchApp(sAPI: ServerAPI, app: App) {
   let id: number = await getShortcutID(sAPI);
   
   SteamClient.Apps.SetShortcutName(id, `[QL] ${app.name}`)
   SteamClient.Apps.SetShortcutLaunchOptions(id, getLaunchOptions(app))
   SteamClient.Apps.SetShortcutExe(id, `"${getTarget(app)}"`)
+  SteamClient.Apps.SetShortcutStartDir(id, getStartDir(getTarget(app)))
   // Passing "" makes Steam apply the default Proton tool, which breaks native Linux apps
   if (app.compatTool) SteamClient.Apps.SpecifyCompatTool(id, app.compatTool)
 
@@ -40,6 +46,7 @@ export function createAppShortcut(sAPI: ServerAPI, app: App, settings: Settings,
       SteamClient.Apps.SetShortcutName(id, app.name);
       SteamClient.Apps.SetShortcutLaunchOptions(id, shortcutLaunchOptions);
       SteamClient.Apps.SetShortcutExe(id, `"${shortcutTarget}"`);
+      SteamClient.Apps.SetShortcutStartDir(id, getStartDir(shortcutTarget));
       // Passing "" makes Steam apply the default Proton tool, which breaks native Linux apps
       if (app.compatTool) SteamClient.Apps.SpecifyCompatTool(id, app.compatTool);
     }, 500)

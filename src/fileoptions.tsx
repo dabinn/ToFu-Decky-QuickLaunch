@@ -4,7 +4,8 @@ import {
   ToastData,
   TextField,
   FilePickerRes,
-  ToggleField
+  DropdownItem,
+  DialogCheckbox
 } from "decky-frontend-lib"
 import { useEffect, useState } from "react"
 import { App } from "./apptypes"
@@ -15,13 +16,24 @@ import { Settings } from "./settings"
 const PROTON_TOOL = 'proton-experimental'
 const WINDOWS_EXTENSIONS = ['exe', 'bat', 'cmd', 'com', 'msi']
 
-export const FileOptionsModal =(props: {closeModal?: CallableFunction, settings: Settings, starApp: CallableFunction, filepath: FilePickerRes, serverAPI: ServerAPI}) => {
+enum FileAction {
+  AddShortcut = 'shortcut',
+  Launch = 'launch',
+  AddToFavorites = 'favorites',
+}
+
+const actionOptions = [
+  { data: FileAction.AddShortcut, label: 'Add as shortcut' },
+  { data: FileAction.Launch, label: 'Launch once' },
+  { data: FileAction.AddToFavorites, label: 'Add to favorites' },
+]
+
+export const FileOptionsModal = (props: {closeModal?: CallableFunction, settings: Settings, starApp: CallableFunction, filepath: FilePickerRes, serverAPI: ServerAPI}) => {
   const closeModal = () => { if (props.closeModal) {props.closeModal()} }
   const {settings, starApp, filepath, serverAPI} = props
   const [appName, setAppName] = useState<string>(filepath.path)
   const [compatTool, setCompatTool] = useState<string|undefined>()
-  const [addToFavorites, setAddToFavorites] = useState<boolean>(false)
-  const [addAsShortcut, setAddAsShortcut] = useState<boolean>(false)
+  const [action, setAction] = useState<FileAction>(FileAction.AddShortcut)
 
   useEffect(()=>{
     let filenameWithExtension = filepath.realpath.split(/[\\\/]/).pop() // potentially has an extension
@@ -35,7 +47,7 @@ export const FileOptionsModal =(props: {closeModal?: CallableFunction, settings:
     localStorage.setItem('decky-addtosteam', path)
     let appName = filename || filenameWithExtension || 'MissingAppName'
     setAppName(appName)
-    // Pre-select Proton for common Windows file types; the user can change it with the toggle
+    // Pre-select Proton for common Windows file types; the user can change it with the checkbox
     if (WINDOWS_EXTENSIONS.includes(fileext)) setCompatTool(PROTON_TOOL)
   },[])
 
@@ -46,7 +58,7 @@ export const FileOptionsModal =(props: {closeModal?: CallableFunction, settings:
       compatTool: compatTool
     }
 
-    if (addAsShortcut) { 
+    if (action === FileAction.AddShortcut) {
       createAppShortcut(serverAPI, app, settings, "", app.exec)
 
       let toastData: ToastData = {
@@ -56,7 +68,7 @@ export const FileOptionsModal =(props: {closeModal?: CallableFunction, settings:
         showToast: true
       }
       serverAPI.toaster.toast(toastData)
-    } else if (addToFavorites) {
+    } else if (action === FileAction.AddToFavorites) {
       //TODO: Doing this looses information about the compat tool. An app should also be able to store data about compat tools.
       starApp(app);
     } else {
@@ -68,44 +80,33 @@ export const FileOptionsModal =(props: {closeModal?: CallableFunction, settings:
     label='Name'
     focusOnMount={true}
     value={appName}
-    onChange={(e) => setAppName(e.currentTarget.value)} 
+    onChange={(e) => setAppName(e.currentTarget.value)}
   />
 
   return (
     <ConfirmModal
       strTitle='File Options'
-      strOKButtonText={addAsShortcut ? 'Add Shortcut' : addToFavorites ? 'Add to starred Apps' : 'Launch'}
+      strOKButtonText={action === FileAction.AddShortcut ? 'Add Shortcut' : action === FileAction.AddToFavorites ? 'Add to starred Apps' : 'Launch'}
       closeModal={closeModal}
       onOK={onOK}
       onCancel={closeModal}
       onEscKeypress={closeModal}
     >
-      <ToggleField 
-        label='Add to favorites' 
-        checked={addToFavorites} 
-        onChange={addToFavorites => {
-          setAddToFavorites(addToFavorites);
-          if(addToFavorites) setAddAsShortcut(false);
-        }} 
+      <DropdownItem
+        label='Action'
+        rgOptions={actionOptions}
+        selectedOption={action}
+        onChange={(option) => setAction(option.data)}
       />
 
-      <ToggleField 
-        label='Add as shortcut' 
-        checked={addAsShortcut} 
-        onChange={addAsShortcut => {
-          setAddAsShortcut(addAsShortcut);
-          if(addAsShortcut) setAddToFavorites(false);
-        }} 
-      />
+      { action !== FileAction.Launch && nameField }
 
-      <ToggleField
+      <DialogCheckbox
         label='Run with Proton (Windows program)'
+        controlled={true}
         checked={compatTool !== undefined}
         onChange={useProton => setCompatTool(useProton ? PROTON_TOOL : undefined)}
       />
-
-      { (addToFavorites || addAsShortcut) && nameField }
-      
     </ConfirmModal>
   )
 }
