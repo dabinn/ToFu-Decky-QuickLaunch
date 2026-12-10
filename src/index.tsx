@@ -262,7 +262,7 @@ const Content: VFC<{ serverAPI: ServerAPI }> = ({ serverAPI }) => {
 
 export default definePlugin((serverApi: ServerAPI) => {
   return {
-    title: <div className={staticClasses.Title}>SDH-QuickLaunch</div>,
+    title: <div className={staticClasses.Title}>ToFu Quick Launch</div>,
     content: <Content serverAPI={serverApi} />,
     icon: <FaRocket />,
     alwaysRender: true,
